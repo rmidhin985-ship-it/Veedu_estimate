@@ -687,24 +687,34 @@ const box=document.createElement('section');
 box.className='panel';box.style.margin='16px auto';box.style.maxWidth='760px';
 box.innerHTML=`
 <details><summary style="font-weight:700;font-size:1.1em;cursor:pointer;padding:8px 0">ഷീറ്റിലേക്ക് ഓൺലൈൻ ആയി വിവരങ്ങൾ കൈമാറുക</summary>
-<label>ഓഫീസിൽ നിന്ന് കിട്ടിയ കോഡ് ഇവിടെ ഇടുക</label><div style="display:flex;gap:8px"><input id="vsCode" type="text" placeholder="കോഡ് ഇവിടെ ഒട്ടിക്കുക" style="flex:1"><button class="secondary" id="vsUse" type="button">ശരി</button></div><details style="margin:8px 0"><summary style="cursor:pointer;color:#555">ഓഫീസ് ക്രമീകരണം (ആവശ്യമെങ്കിൽ മാത്രം)</summary><label>വിലാസം (ഓഫീസ് നൽകും)</label><input id="vsUrl" type="url">
-<label>രഹസ്യ വാക്ക്</label><input id="vsToken" type="password"></details>
+<label>ഓഫീസിൽ നിന്ന് കിട്ടിയ കോഡ് ഇവിടെ ഇടുക</label><input id="vsCode" type="text" placeholder="കോഡ് ഇവിടെ ഒട്ടിക്കുക" style="width:100%"><p id="vsCodeMsg" style="margin:6px 0;color:#555;font-size:.9em">കോഡ് ഓഫീസിൽ നിന്ന് വാങ്ങുക. സംശയമുണ്ടെങ്കിൽ ഓഫീസുമായി ബന്ധപ്പെടുക.</p><div style="display:none"><label>വിലാസം (ഓഫീസ് നൽകും)</label><input id="vsUrl" type="url">
+<label>രഹസ്യ വാക്ക്</label><input id="vsToken" type="password"></div>
 <label>വാർഡ് നമ്പർ</label>
 <input id="vsWard" type="number" min="1" inputmode="numeric" placeholder="ഉദാ: 3" style="width:100%;min-height:46px;border:1px solid #d0d5dd;border-radius:10px;padding:10px;font:inherit">
 <div class="actions">
  <button class="secondary" id="vsSave" type="button">ഓൺ ചെയ്യുക</button>
- <button class="save" id="vsSend" type="button">ഇപ്പോൾ കൈമാറുക</button>
+ <button class="secondary" id="vsSend" type="button" style="font-size:.85em;padding:8px 12px;opacity:.85">ഇപ്പോൾ കൈമാറുക</button>
 </div>
 <p id="vsStatus" class="status"></p></details>`;
 const badge=document.createElement('p');
 badge.id='vsBadge';
 badge.style.cssText='margin:16px auto 0;max-width:760px;padding:10px 14px;border-radius:10px;background:#f3f6fb;font-weight:600;display:none';
+const css=document.createElement('style');
+css.textContent='@keyframes vsPulse{0%,100%{box-shadow:0 0 0 0 rgba(37,99,235,.55)}50%{box-shadow:0 0 0 9px rgba(37,99,235,0)}}.vs-pulse{animation:vsPulse 1.4s ease-in-out infinite}';
+document.head.appendChild(css);
+const note=document.createElement('p');
+note.id='vsNote';
+note.textContent='ഈ ഫോണിൽ സേവ് ചെയ്യുന്ന രേഖകൾ ഇന്റർനെറ്റ് ഉള്ളപ്പോൾ തനിയെ ഓഫീസിലേക്ക് അയക്കും.';
+note.style.cssText='margin:4px auto 0;max-width:760px;padding:0 14px;color:#555;font-size:.9em;display:none';
 document.querySelector('main').appendChild(badge);
+document.querySelector('main').appendChild(note);
 document.querySelector('main').appendChild(box);
 function updateBadge(){
  const b=q('vsBadge'); if(!b) return;
  const st=get(SET,null);
- if(!st||!st.url||!st.token||!st.ward){ b.style.display='none'; return; }
+ const nt=q('vsNote');
+ if(!st||!st.url||!st.token||!st.ward){ b.style.display='none'; if(nt) nt.style.display='none'; return; }
+ if(nt) nt.style.display='block';
  let sent=get(SENT,{}); if(Array.isArray(sent)) sent={};
  const sig=r=>JSON.stringify([r.num,r.name,r.category,r.actualWorkName||'',r.lat,r.lon,r.accuracy,r.time]);
  const n=get(STORE,[]).filter(r=>sent[fp(r)]!==sig(r)).length;
@@ -714,34 +724,46 @@ function updateBadge(){
 
 const s=get(SET,{url:'',token:'',ward:''});
 q('vsUrl').value=s.url;q('vsToken').value=s.token;q('vsWard').value=s.ward;
-q('vsUse').onclick=()=>{
+const CODE_HINT='കോഡ് ഓഫീസിൽ നിന്ന് വാങ്ങുക. സംശയമുണ്ടെങ്കിൽ ഓഫീസുമായി ബന്ധപ്പെടുക.';
+function applyCode(){
+ const raw=q('vsCode').value.trim(), m=q('vsCodeMsg');
+ if(!raw){ m.textContent=CODE_HINT; m.style.color='#555'; return; }
  try{
-  const raw=q('vsCode').value.trim();
   if(!raw.startsWith('VGPP1:'))throw 0;
   const d=JSON.parse(decodeURIComponent(escape(atob(raw.slice(6)))));
+  if(!d.u||!d.t)throw 0;
   q('vsUrl').value=d.u;q('vsToken').value=d.t;
-  q('vsCode').value='';q('vsWard').value=d.w==null?'':String(d.w);msg('കോഡ് നിറഞ്ഞു. ഇപ്പോൾ "ഓൺ ചെയ്യുക" അമർത്തുക.');
- }catch(e){msg('ഈ കോഡ് ശരിയല്ല.')}
-};
+  if(d.w!=null&&String(d.w)!=='')q('vsWard').value=String(d.w);
+  q('vsCode').value='';
+  m.textContent='കോഡ് ശരിയാണ് ✓ ഇനി വാർഡ് നമ്പർ എഴുതി "ഓൺ ചെയ്യുക" അമർത്തുക.'; m.style.color='#15803d';
+  q('vsSave').classList.add('vs-pulse');
+ }catch(e){
+  if(raw.length>12){ m.textContent='ഈ കോഡ് ശരിയല്ല. പൂർണ്ണമായി കോപ്പി ചെയ്തിട്ടുണ്ടോ എന്ന് നോക്കുക.'; m.style.color='#b91c1c'; }
+ }
+}
+q('vsCode').oninput=applyCode;
 
 q('vsSave').onclick=async()=>{
  const cand={url:q('vsUrl').value.trim(),token:q('vsToken').value.trim(),ward:q('vsWard').value.trim()};
  if(!cand.url||!cand.token){msg('വിലാസവും രഹസ്യ വാക്കും നൽകുക.');return}
  if(!/^[1-9]\d*$/.test(cand.ward)){msg('വാർഡ് നമ്പർ എഴുതുക. ഇല്ലാതെ ഓൺ ചെയ്യാൻ കഴിയില്ല.');q('vsWard').focus();return}
+ let r;
  try{
-  const r=await fetch(cand.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+  r=await fetch(cand.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
     body:JSON.stringify({action:'test',token:cand.token,ward:cand.ward})});
-  const d=await r.json();
-  if(!d.ok){msg(d.error==='token'?'രഹസ്യ വാക്ക് ശരിയല്ല.':'വിവരം ശരിയല്ല.');return}
-  localStorage.setItem(SET,JSON.stringify(cand));msg('ഓൺ ആയി. ഇനി വിവരങ്ങൾ സ്വയം കൈമാറും.');
- }catch(e){msg('ഇന്റർനെറ്റ് ഇല്ല, അല്ലെങ്കിൽ വിലാസം തെറ്റാണ്.')}
+ }catch(e){ msg('ഓഫീസ് ഷീറ്റുമായി ബന്ധപ്പെടാൻ കഴിഞ്ഞില്ല. ഇന്റർനെറ്റ് നോക്കുക. (കോഡ് A)'); return; }
+ let d;
+ try{ d=await r.json(); }
+ catch(e){ msg('ഓഫീസ് ഷീറ്റിൽ നിന്ന് ശരിയായ മറുപടി കിട്ടിയില്ല. ഓഫീസുമായി ബന്ധപ്പെടുക. (കോഡ് B)'); return; }
+ if(!d.ok){msg(d.error==='token'?'രഹസ്യ വാക്ക് ശരിയല്ല.':'വിവരം ശരിയല്ല.');return}
+ localStorage.setItem(SET,JSON.stringify(cand));q('vsSave').classList.remove('vs-pulse');msg('ഓൺ ആയി. ഇനി വിവരങ്ങൾ സ്വയം കൈമാറും.');
 };
 
 let sending=false;
 async function sendPending(manual){
  if(sending) return;
  const st=get(SET,null);
- if(!st||!st.url||!st.token||!st.ward){ if(manual) msg('ആദ്യം ഓഫീസിൽ നിന്നുള്ള കോഡ് ഇടുക, വാർഡ് നമ്പറും എഴുതുക.'); return; }
+ if(!st||!st.url||!st.token||!st.ward){ if(manual) msg('ആദ്യം ഓഫീസിൽ നിന്നുള്ള കോഡ് ഇടുക, വാർഡ് നമ്പറും എഴുതുക. സംശയമുണ്ടെങ്കിൽ ഓഫീസുമായി ബന്ധപ്പെടുക.'); return; }
  if(!navigator.onLine){ if(manual) msg('ഇന്റർനെറ്റ് ഇല്ല. ഇന്റർനെറ്റ് വരുമ്പോൾ തനിയെ കൈമാറും.'); return; }
  let sent=get(SENT,{}); if(Array.isArray(sent)) sent={};
  const sig=r=>JSON.stringify([r.num,r.name,r.category,r.actualWorkName||'',r.lat,r.lon,r.accuracy,r.time]);

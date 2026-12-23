@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>റോഡ് അളവ്</title>
+<style>
+:root{--green:#176b45;--green-dark:#105638;--ink:#183126;--muted:#66776d;--bg:#f3f6f4;--line:#e1e9e4;--red:#b42318}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Noto Sans Malayalam",sans-serif}
+header{background:var(--green);color:#fff;padding:17px 16px;font-size:20px;font-weight:700;text-align:center}
+main{width:min(100% - 24px,560px);margin:14px auto 30px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:13px;box-shadow:0 2px 8px rgba(20,50,35,.045)}
+.section-title{font-size:17px;font-weight:700;margin:0 0 12px}
+label{display:block;font-size:14px;color:var(--muted);margin:8px 0}
+input:not([type=checkbox]),select{width:100%;padding:13px;font-size:17px;border:1px solid #cfdad2;border-radius:10px;background:#fbfdfb;outline:none}
+input:focus,select:focus{border-color:var(--green)}
+input[type=checkbox]{width:21px;height:21px;margin:0;accent-color:var(--green)}
+.measure-card{text-align:center}
+#status{display:block;padding:10px 12px;border-radius:10px;background:#edf3ef;color:var(--muted);font-size:14px;font-weight:600;transition:background .3s,color .3s}
+#status.wait{background:#fff6dd;color:#8a6100;animation:pulse 1.4s ease-in-out infinite}
+#status.ok{background:#edf6f0;color:var(--green-dark)}
+#status.err{background:#fff1f0;color:var(--red)}
+@keyframes pulse{50%{opacity:.55}}
+#acc{font-size:13px;color:var(--muted);margin:9px 0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--green-dark);color:#fff;padding:10px 18px;border-radius:999px;font-size:15px;font-weight:600;opacity:0;transition:opacity .4s;pointer-events:none;z-index:8}
+.toast.show{opacity:1}
+.lk-no{color:var(--red);font-weight:700}
+.lk-wait{color:#8a6100;font-weight:700}
+.lk-ok{color:var(--green-dark);font-weight:700}
+.big{font-size:48px;line-height:1.2;font-weight:800;text-align:center;margin:14px 0 4px;color:var(--green);letter-spacing:-1px}
+.bump{animation:bump .4s ease-out}
+@keyframes bump{0%{transform:scale(1.06)}100%{transform:scale(1)}}
+#areaBox .big{font-size:38px}
+.small{font-size:13px;color:var(--muted);text-align:center;margin:7px 0}
+button{display:block;width:100%;padding:14px 12px;font-size:16px;font-weight:700;border:0;border-radius:11px;color:#fff;background:var(--green);margin-top:9px;cursor:pointer}
+button:active{transform:scale(.99)}
+button:disabled{opacity:.45;cursor:default}
+button.hl{box-shadow:0 0 0 3px #b9dcc7}
+button.sec{background:#edf3ef;color:var(--ink);border:1px solid var(--line)}
+button.danger{background:#fff1f0;color:var(--red);border:1px solid #f5d5d2}
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.action-grid button{margin:0}
+details{margin-top:12px;text-align:left;background:#f7faf8;border:1px solid var(--line);border-radius:10px;padding:10px}
+summary{font-size:14px;font-weight:600;color:var(--green-dark);cursor:pointer}
+details button{font-size:14px;padding:11px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px;min-width:440px}
+th{color:var(--muted);font-weight:700;text-align:left;padding:9px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 7px;border-bottom:1px solid #edf1ee;white-space:nowrap}
+.note{background:#fff8e8;border:1px solid #f2e2b8;color:#72551b;border-radius:10px;padding:10px;font-size:13px;line-height:1.5;margin-top:12px}
+select{margin-top:0}
+@media(min-width:480px){.action-grid{grid-template-columns:1fr 1fr 1fr}}
+</style>
+</head>
+<body>
+<header>റോഡ് / തോട് / പുരയിടം അളവ്</header>
+<div class="modal" style="position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9">
+  <div style="background:#fff;border-radius:16px;padding:20px;max-width:420px;font-size:15px;line-height:1.6;color:var(--ink)">
+    <b>മുന്നറിയിപ്പ്</b>
+    <p style="margin:10px 0">ഇത് ഒരു വ്യക്തിഗത സഹായ വെബ്സൈറ്റ് ആണ്. GPS അളവ് ഏകദേശം മാത്രമാണ്. കൃത്യമായ അളവിന് ടേപ്പ് തന്നെ ഉപയോഗിക്കുന്നതാണ് ഏറ്റവും നല്ലത്. ഔദ്യോഗിക ആവശ്യങ്ങൾക്ക് ഈ ഫലം ഉപയോഗിക്കുന്നതിന് മുമ്പ് ടേപ്പ് ഉപയോഗിച്ച് പരിശോധിക്കുക.</p>
+    <p style="margin:10px 0">ഈ രേഖകൾ ഈ ബ്രൗസറിൽ മാത്രമാണ് സേവ് ആകുന്നത്. ബ്രൗസർ ഡാറ്റ മായ്ച്ചാൽ അവ നഷ്ടപ്പെടും.</p>
+    <button onclick="this.closest('.modal').style.display='none'">മനസ്സിലായി</button>
+  </div>
+</div>
+<main>
+
+<div class="card">
+  <div class="section-title">പ്രവൃത്തിയുടെ വിവരം</div>
+  <label>പ്രവൃത്തിയുടെ പേര്</label>
+  <input id="name" placeholder="ഉദാ: റോഡ് / തോട് / പുരയിടം">
+  <label>അളവിന്റെ തരം</label>
+  <select id="mode" onchange="onMode()">
+    <option value="len">റോഡ് / തോട് (നീളം)</option>
+    <option value="area">പുരയിടത്തിന്റെ വിസ്തീർണം</option>
+  </select>
+  <label><input type="checkbox" id="snd" checked> GPS തയ്യാർ ആകുമ്പോൾ ശബ്ദം</label>
+</div>
+
+<div class="card measure-card">
+  <div class="section-title">അളവെടുക്കുക</div>
+  <div class="small" id="status">തയ്യാറാണ്</div>
+  <div class="small" id="acc"></div>
+  <div class="small" id="lock"></div>
+
+  <div id="lenBox">
+    <div class="big" id="len">0.0 മീ</div>
+  </div>
+
+  <div id="polyBox" style="display:none">
+    <label>വിസ്തീർണം നേരിട്ട് അറിയാമെങ്കിൽ ഇവിടെ നൽകാം (ച.മീ)</label>
+    <input id="areaDirect" type="number" step="0.01" min="0" inputmode="decimal" oninput="render()">
+    <div class="big" id="area">0.0 ച.മീ</div>
+    <div class="small"><span id="cent"></span> &nbsp; <span id="are"></span></div>
+    <details class="small">
+      <summary>മൂലകൾ വഴി കണക്കാക്കണമെങ്കിൽ</summary>
+      <div class="small" id="info"></div>
+      <button onclick="addPoint()">പോയിന്റ് ചേർക്കുക (മൂല)</button>
+      <button class="sec" onclick="undoPoint()">അവസാന പോയിന്റ് മായ്ക്കുക</button>
+    </details>
+  </div>
+
+  <div class="action-grid">
+    <button id="startBtn" onclick="startTrack()">അളവ് തുടങ്ങുക</button>
+    <button class="sec" onclick="stopBtnClick()">നിർത്തുക</button>
+    <button id="resetBtn" class="sec" onclick="resetCurrent()">പുതിയത്</button>
+  </div>
+  <div class="note">റോഡ് / തോടിന്റെ ഒരു അറ്റത്ത് നിന്ന് തുടങ്ങി അതിലൂടെ നടക്കുക. പുരയിടത്തിന്റെ വിസ്തീർണം അറിയാൻ അതിരിലെ ഓരോ മൂലയിലും എത്തി “പോയിന്റ് ചേർക്കുക” അമർത്തുക.</div>
+</div>
+
+<div class="card">
+  <div class="section-title">സേവ് ചെയ്ത അളവുകൾ</div>
+  <button id="saveBtn" onclick="saveRec()">അളവ് സേവ് ചെയ്യുക</button>
+  <button class="sec" onclick="exportXlsx()">Excel ഡൗൺലോഡ്</button>
+  <button class="sec" onclick="exportPdf()">PDF ഡൗൺലോഡ്</button>
+  <button class="danger" onclick="clearAll()">എല്ലാ രേഖകളും മായ്ക്കുക</button>
+  <div class="table-wrap"><table>
+    <thead><tr><th>#</th><th>പേര്</th><th>തരം</th><th>നീളം / ചുറ്റളവ് (മീ)</th><th>വിസ്തീരണം (ച.മീ)</th><th>ഹെക്ടർ</th><th>സ്ഥലം (lat, lon)</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+</div>
+
+</main>
+<div id="toast" class="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const KEY = 'roadWalkRecords_v2';
+const MAX_ACC = 25;     // മീറ്റർ: ഇതിലും കൃത്യത കുറഞ്ഞ GPS റീഡിംഗ് ഒഴിവാക്കും
+const MIN_MOVE = 2;     // മീറ്റർ: ഇതിൽ കുറഞ്ഞ ചലനം GPS ജിറ്റർ ആയി കണക്കാക്കും
+const MAX_SPEED = 3;    // മീ/സെ: നടത്തത്തിനപ്പുറമുള്ള പെട്ടെന്നുള്ള ചാട്ടം ഒഴിവാക്കും
+const MAX_JUMPS = 5;    // തുടർച്ചയായി ഇത്രയും ചാട്ടം വന്നാൽ പുതിയ സ്ഥാനമായി അംഗീകരിക്കും
+const R = 6371000;
+
+let watchId = null, wakeLock = null, lastFix = null;
+let lastPt = null, lastTs = null, jumpCount = 0;
+let totalLen = 0, polyPts = [], gotFirst = false;
+let audioCtx = null;
+let startLoc = null, endLoc = null;
+let startLocked = false, startCand = null, startSince = null;
+
+const $ = id => document.getElementById(id);
+const fmt = (n, d = 2) => (Math.round(n * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d);
+const isPoly = () => $('mode').value === 'area';
+const toR = x => x * Math.PI / 180;
+
+function setStatus(text, state) {
+  const el = $('status');
+  el.textContent = text;
+  el.className = state || '';
+}
+
+function showToast(text) {
+  const t = $('toast');
+  t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function setLock(cls, text) {
+  const el = $('lock');
+  el.textContent = text;
+  el.className = 'small ' + (cls || '');
+}
+
+// തുടക്ക സ്ഥലം lock ചെയ്യുന്നു: 10 സെക്കൻഡിനിടയിലെ ഏറ്റവും കൃത്യമായ റീഡിംഗ്
+function lockStart() {
+  startLoc = startCand;
+  startLocked = true;
+  setLock('lk-ok', 'സ്ഥലം lock ആയി ✓ (' + startLoc.lat.toFixed(6) + ', ' + startLoc.lon.toFixed(6) + ')');
+  setStatus('GPS തയ്യാർ - റോഡിന്റെ ഒരു അറ്റത്ത് നിന്ന് നടക്കുക', 'ok');
+  buzz();
+}
+
+function buzz() {
+  if (navigator.vibrate) navigator.vibrate(200);
+  if ($('snd').checked && audioCtx) {
+    try {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.frequency.value = 880; g.gain.value = 0.2;
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + 0.25);
+    } catch (e) {}
+  }
+}
+
+function bump(id) {
+  const el = $(id);
+  el.classList.remove('bump');
+  void el.offsetWidth;
+  el.classList.add('bump');
+}
+
+function hav(a, b) {
+  const dLat = toR(b.lat - a.lat), dLon = toR(b.lon - a.lon);
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(toR(a.lat)) * Math.cos(toR(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(s));
+}
+
+// Polygon വിസ്തീരണം (shoelace). ചെറിയ പ്രദേശത്തിന് ലോക്കൽ പ്രൊജക്ഷൻ മതി.
+function polyArea(pts) {
+  if (pts.length < 3) return 0;
+  const lat0 = toR(pts[0].lat);
+  const xy = pts.map(p => ({ x: toR(p.lon) * Math.cos(lat0) * R, y: toR(p.lat) * R }));
+  let a = 0;
+  for (let i = 0; i < xy.length; i++) {
+    const j = (i + 1) % xy.length;
+    a += xy[i].x * xy[j].y - xy[j].x * xy[i].y;
+  }
+  return Math.abs(a) / 2;
+}
+
+function polyPerimeter(pts) {
+  if (pts.length < 2) return 0;
+  let p = 0;
+  for (let i = 0; i < pts.length; i++) p += hav(pts[i], pts[(i + 1) % pts.length]);
+  return pts.length >= 3 ? p : p - hav(pts[pts.length - 1], pts[0]);
+}
+
+// നേരിട്ട് നൽകിയ വിസ്തീരണത്തിന് മുൻഗണന; ഇല്ലെങ്കിൽ മൂലകളിൽ നിന്ന്
+function currentArea() {
+  const d = parseFloat($('areaDirect').value);
+  return d > 0 ? d : polyArea(polyPts);
+}
+
+function onMode() {
+  $('lenBox').style.display = isPoly() ? 'none' : 'block';
+  $('polyBox').style.display = isPoly() ? 'block' : 'none';
+  render();
+}
+
+function render() {
+  $('len').textContent = fmt(totalLen, 1) + ' മീ';
+  const A = currentArea();
+  $('area').textContent = fmt(A, 1) + ' ച.മീ';
+  $('cent').textContent = 'സെന്റ്: ' + fmt(A / 40.4686, 3);
+  $('are').textContent = 'ആർ: ' + fmt(A / 100, 2) + ' | ഹെക്ടർ: ' + fmt(A / 10000, 4);
+  $('info').textContent = 'മൂലകൾ: ' + polyPts.length + ' | ചുറ്റളവ്: ' + fmt(polyPerimeter(polyPts), 1) + ' മീ';
+}
+
+function startTrack() {
+  if (!navigator.geolocation) { setStatus('ഈ ഫോണിൽ GPS ലഭ്യമല്ല', 'err'); return; }
+  if (watchId !== null) return;
+  lastPt = null; lastTs = null; jumpCount = 0; gotFirst = false;
+  startLoc = null; endLoc = null;
+  startLocked = false; startCand = null; startSince = null;
+  setLock('lk-no', 'സ്ഥലം lock ആയിട്ടില്ല (കൃത്യത 10 മീറ്ററിൽ താഴെ വേണം)');
+  if ('wakeLock' in navigator) {
+    navigator.wakeLock.request('screen').then(l => { wakeLock = l; }).catch(() => {});
+  }
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    audioCtx.resume();
+  } catch (e) {}
+  $('startBtn').disabled = true;
+  $('resetBtn').disabled = true;
+  $('mode').disabled = true;
+  document.querySelector('.measure-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  showToast('GPS തുടങ്ങി');
+  setStatus('GPS കാത്തിരിക്കുന്നു...', 'wait');
+  watchId = navigator.geolocation.watchPosition(onPos, onErr,
+    { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+}
+
+function stopTrack() {
+  if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+  if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+  if (!startLocked && startCand) { startLoc = startCand; startLocked = true; }
+  if (lastFix) endLoc = { lat: lastFix.lat, lon: lastFix.lon };
+  lastPt = null; lastTs = null; gotFirst = false;
+  $('startBtn').disabled = false;
+  $('resetBtn').disabled = false;
+  $('mode').disabled = false;
+  setStatus('നിർത്തി - സേവ് ചെയ്യാൻ മറക്കരുത്', 'ok');
+  $('saveBtn').classList.add('hl');
+}
+
+// "നിർത്തുക" അമർത്തുമ്പോൾ: റോഡിന്റെ മറ്റേ അറ്റത്ത് എത്തിയോ എന്ന് ഉറപ്പാക്കുന്നു
+function stopBtnClick() {
+  if (watchId === null) { stopTrack(); return; }
+  if (!isPoly()) {
+    let msg = 'നിങ്ങൾ റോഡ് / തോടിന്റെ മറ്റേ അറ്റത്ത് എത്തിയോ?';
+    if (startLocked && lastFix) {
+      msg += '\n\nതുടക്കത്തിൽ നിന്നുള്ള നേർ ദൂരം: ' + fmt(hav(startLoc, lastFix), 1) + ' മീ';
+    }
+    msg += '\n\nഇല്ലെങ്കിൽ "Cancel" അമർത്തി നടക്കുന്നത് തുടരുക.';
+    if (!confirm(msg)) return;
+  }
+  stopTrack();
+}
+
+function onPos(p) {
+  if (watchId === null) return;
+  const acc = p.coords.accuracy;
+  const pt = { lat: p.coords.latitude, lon: p.coords.longitude };
+  lastFix = { lat: pt.lat, lon: pt.lon, acc: acc };
+  $('acc').textContent = 'GPS കൃത്യത: ' + Math.round(acc) + ' മീറ്റർ';
+  if (acc > MAX_ACC) { setStatus('GPS കൃത്യത കുറവ് - കാത്തിരിക്കുക', 'wait'); return; }
+  // തുടക്ക സ്ഥലം: 10 മീറ്ററിൽ താഴെ കൃത്യതയുള്ള ആദ്യ റീഡിംഗ് lock ചെയ്യുന്നു
+  if (!startLocked) {
+    if (acc <= 10) {
+      if (!startCand || acc < startCand.acc) startCand = { lat: pt.lat, lon: pt.lon, acc: acc };
+      if (!startSince) startSince = Date.now();
+      const left = Math.max(0, 10 - Math.floor((Date.now() - startSince) / 1000));
+      if (left === 0) lockStart();
+      else {
+        setLock('lk-wait', 'സ്ഥലം lock ചെയ്യുന്നു... ' + left + ' സെക്കൻഡ് നിൽക്കുക');
+        setStatus('സ്ഥലം lock ചെയ്യുന്നു - നിൽക്കുക', 'wait');
+      }
+    } else {
+      startSince = null;
+      setLock('lk-no', 'സ്ഥലം lock ആയിട്ടില്ല (കൃത്യത 10 മീറ്ററിൽ താഴെ വേണം)');
+    }
+  }
+
+
+  if (isPoly()) { setStatus('GPS തയ്യാർ - മൂലയിൽ നിന്ന് "പോയിന്റ് ചേർക്കുക" അമർത്തുക', 'ok'); return; }
+
+  // നീളം മോഡ്
+  const ts = p.timestamp;
+  if (!startLocked) return; // lock ആകുന്നതുവരെ ദൂരം കണക്കാക്കില്ല
+  if (!lastPt) { lastPt = pt; lastTs = ts; return; }
+  const d = hav(lastPt, pt);
+  if (d < MIN_MOVE) return;
+  const dt = (ts - lastTs) / 1000;
+  if (dt > 0 && d / dt > MAX_SPEED) {
+    jumpCount++;
+    if (jumpCount < MAX_JUMPS) { setStatus('വലിയ GPS ചാട്ടം ഒഴിവാക്കി', 'wait'); return; }
+    // തുടർച്ചയായ ചാട്ടങ്ങൾ: ഇത് യഥാർത്ഥ സ്ഥാനമാകാം, അതിനാൽ അംഗീകരിക്കുന്നു (ദൂരം ചേർക്കില്ല)
+  } else {
+    jumpCount = 0;
+    totalLen += d;
+  }
+  lastPt = pt; lastTs = ts;
+  setStatus('നടക്കുന്നു - അളക്കുന്നു', 'ok');
+  render();
+  bump('len');
+}
+
+function onErr(e) { setStatus('GPS പിശക്: ' + e.message, 'err'); }
+
+// Polygon മോഡ്: നിലവിലെ നല്ല GPS റീഡിംഗ് ഒരു മൂലയായി ചേർക്കുന്നു
+function addPoint() {
+  if (watchId === null) { alert('ആദ്യം "ആരംഭിക്കുക" അമർത്തുക'); return; }
+  if (!lastFix || lastFix.acc > MAX_ACC) { alert('GPS കൃത്യത ആകുന്നതുവരെ കാത്തിരിക്കുക'); return; }
+  polyPts.push({ lat: lastFix.lat, lon: lastFix.lon });
+  setStatus('മൂല ചേർത്തു (' + polyPts.length + ')', 'ok');
+  render();
+  bump('area');
+}
+
+function undoPoint() {
+  polyPts.pop();
+  render();
+}
+
+function resetCurrent() {
+  totalLen = 0; polyPts = []; lastPt = null; lastTs = null; jumpCount = 0;
+  startLoc = null; endLoc = null;
+  startLocked = false; startCand = null; startSince = null;
+  setLock('', '');
+  $('areaDirect').value = '';
+  render();
+}
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; }
+}
+function store(a) { localStorage.setItem(KEY, JSON.stringify(a)); }
+
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function drawTable() {
+  $('rows').innerHTML = load().map((r, i) =>
+    `<tr><td>${i + 1}</td><td>${esc(r.name)}</td><td>${r.type === 'Length' ? 'നീളം' : 'വിസ്തീരണം'}</td><td>${r.len}</td><td>${r.area}</td><td>${r.area ? (r.area / 10000).toFixed(4) : ''}</td><td>${r.startLat !== undefined && r.startLat !== '' ? r.startLat + ', ' + r.startLon : ''}</td></tr>`
+  ).join('');
+}
+
+function saveRec() {
+  stopTrack();
+  const name = $('name').value.trim();
+  let rec;
+  if (isPoly()) {
+    const A = currentArea();
+    if (A <= 0) { alert('വിസ്തീരണം നൽകുക (അല്ലെങ്കിൽ മൂന്ന് മൂലകൾ ചേർക്കുക)'); return; }
+    rec = {
+      date: new Date().toLocaleString('en-IN'), name: name, type: 'Area',
+      len: Math.round((totalLen > 0 ? totalLen : polyPerimeter(polyPts)) * 100) / 100,
+      area: Math.round(A * 100) / 100,
+      points: polyPts.length
+    };
+  } else {
+    if (totalLen <= 0) { alert('അളവ് ഒന്നും രേഖപ്പെടുത്തിയിട്ടില്ല'); return; }
+    rec = {
+      date: new Date().toLocaleString('en-IN'), name: name, type: 'Length',
+      len: Math.round(totalLen * 100) / 100, area: 0, points: 0
+    };
+  }
+  rec.startLat = startLoc ? +startLoc.lat.toFixed(6) : '';
+  rec.startLon = startLoc ? +startLoc.lon.toFixed(6) : '';
+  rec.endLat = endLoc ? +endLoc.lat.toFixed(6) : '';
+  rec.endLon = endLoc ? +endLoc.lon.toFixed(6) : '';
+  const all = load();
+  all.push(rec);
+  store(all);
+  resetCurrent();
+  drawTable();
+  $('saveBtn').classList.remove('hl');
+  setStatus('രേഖ സേവ് ചെയ്തു', 'ok');
+  alert('സേവ് ചെയ്തു');
+  $('rows').closest('.card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function exportXlsx() {
+  const recs = load();
+  if (!recs.length) { alert('രേഖകൾ ഇല്ല'); return; }
+  const rows = recs.map((r, i) => ({
+    'Sl': i + 1, 'Date': r.date, 'Name': r.name, 'Type': r.type,
+    'Length / Perimeter (m)': r.len, 'Area (sq m)': r.area,
+    'Hectare': Math.round(r.area / 10000 * 10000) / 10000,
+    'Cent': Math.round(r.area / 40.4686 * 1000) / 1000,
+    'Are': Math.round(r.area / 100 * 100) / 100,
+    'Points': r.points,
+    'Start Lat': r.startLat ?? '', 'Start Lon': r.startLon ?? '',
+    'End Lat': r.endLat ?? '', 'End Lon': r.endLon ?? ''
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Road');
+  XLSX.writeFile(wb, 'road_measure.xlsx');
+}
+
+function exportPdf() {
+  const recs = load();
+  if (!recs.length) { alert('രേഖകൾ ഇല്ല'); return; }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.setFontSize(14);
+  doc.text('Road Measurement Record', 14, 15);
+  doc.setFontSize(9);
+  let y = 25;
+  doc.text('#   Type   Length/Perimeter(m)   Area(sq m)   Cent   Hectare   Start(lat, lon)', 14, y);
+  y += 6;
+  recs.forEach((r, i) => {
+    doc.text(`${i + 1}   ${r.type}   ${r.len}   ${r.area}   ${(r.area / 40.4686).toFixed(3)}   ${(r.area / 10000).toFixed(4)}   ${r.startLat ?? ''}, ${r.startLon ?? ''}`, 14, y);
+    y += 6;
+    if (y > 280) { doc.addPage(); y = 15; }
+  });
+  doc.save('road_measure.pdf');
+}
+
+function clearAll() {
+  if (!confirm('എല്ലാ സേവ് ചെയ്ത രേഖകളും മായ്ക്കണോ?')) return;
+  localStorage.removeItem(KEY);
+  drawTable();
+}
+
+onMode();
+drawTable();
+</script>
+</body>
+</html>
